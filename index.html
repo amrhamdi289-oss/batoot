@@ -94,9 +94,19 @@
     ];
 
     const stream = phrases.join("  •  ") + "  •  ";
+    const WORD_DELAY_MS = 140;
     const heartEl = document.getElementById("heart");
     const replayBtn = document.getElementById("replay");
     let timer = null;
+
+    function shuffle(list) {
+      const copy = list.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
 
     function buildHeartSteps() {
       const grid = [];
@@ -132,14 +142,16 @@
             wordGroups.push(current);
             current = [];
           }
-          wordGroups.push([item]);
+          if (item.ch === "•") {
+            wordGroups.push([item]);
+          }
         } else {
           current.push(item);
         }
       }
       if (current.length > 0) wordGroups.push(current);
 
-      return { grid, wordGroups };
+      return { grid, wordGroups: shuffle(wordGroups) };
     }
 
     function animateHeart() {
@@ -162,17 +174,7 @@
         }
         heartEl.textContent = grid.map((r) => r.join("")).join("\n");
         groupIndex++;
-
-        while (
-          groupIndex < wordGroups.length &&
-          wordGroups[groupIndex].length === 1 &&
-          (wordGroups[groupIndex][0].ch === " " || wordGroups[groupIndex][0].ch === "•")
-        ) {
-          const sep = wordGroups[groupIndex][0];
-          grid[sep.row][sep.col] = sep.ch;
-          groupIndex++;
-        }
-      }, 45);
+      }, WORD_DELAY_MS);
     }
 
     replayBtn.addEventListener("click", animateHeart);
