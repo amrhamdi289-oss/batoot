@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>I Love You in 20 Languages</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: #000000;
+      color: #ff1e42;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      font-family: "Courier New", Courier, monospace;
+      padding: 12px;
+    }
+
+    #heart {
+      white-space: pre;
+      font-size: clamp(5px, 1.45vw, 13px);
+      line-height: 1.12;
+      letter-spacing: 0.3px;
+      text-align: center;
+      color: #ff1f4b;
+      text-shadow: 0 0 8px rgba(255, 31, 75, 0.7), 0 0 18px rgba(255, 0, 55, 0.35);
+      user-select: none;
+    }
+
+    .caption {
+      margin-top: 16px;
+      font-size: clamp(12px, 2.2vw, 16px);
+      color: #ff8fa3;
+      letter-spacing: 1px;
+      text-align: center;
+      text-shadow: 0 0 10px rgba(255, 31, 75, 0.45);
+    }
+
+    #replay {
+      margin-top: 12px;
+      background: transparent;
+      color: #ff4d6d;
+      border: 1px solid rgba(255, 77, 109, 0.45);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-family: inherit;
+      font-size: 12px;
+      cursor: pointer;
+      transition: 0.2s ease;
+    }
+
+    #replay:hover {
+      background: rgba(255, 31, 75, 0.14);
+      border-color: #ff1f4b;
+    }
+  </style>
+</head>
+<body>
+  <pre id="heart" aria-label="Heart made of I love you in 20 languages"></pre>
+  <div class="caption">I love you Batoot</div>
+  <button id="replay" type="button">Replay</button>
+
+  <script>
+    const phrases = [
+      "I love you",
+      "Te amo",
+      "Je t'aime",
+      "Ti amo",
+      "Ich liebe dich",
+      "Eu te amo",
+      "Ik hou van jou",
+      "Jag alskar dig",
+      "Jeg elsker deg",
+      "Kocham cie",
+      "Miluji te",
+      "Szeretlek",
+      "Te iubesc",
+      "Seni seviyorum",
+      "Mahal kita",
+      "Aku cinta kamu",
+      "Anh yeu em",
+      "Aishiteru",
+      "Saranghae",
+      "Wo ai ni"
+    ];
+
+    const stream = phrases.join("  •  ") + "  •  ";
+    const heartEl = document.getElementById("heart");
+    const replayBtn = document.getElementById("replay");
+    let timer = null;
+
+    function buildHeartLines() {
+      const lines = [];
+      let charIndex = 0;
+
+      for (let y = 1.3; y >= -1.15; y -= 0.085) {
+        let row = "";
+        for (let x = -1.35; x <= 1.35; x += 0.036) {
+          const eq = Math.pow(x * x + y * y - 1, 3) - x * x * Math.pow(y, 3);
+          if (eq <= 0) {
+            row += stream[charIndex % stream.length];
+            charIndex++;
+          } else {
+            row += " ";
+          }
+        }
+        lines.push(row);
+      }
+      return lines;
+    }
+
+    function animateHeart() {
+      if (timer) clearInterval(timer);
+      const lines = buildHeartLines();
+      heartEl.textContent = "";
+      let lineIndex = 0;
+
+      timer = setInterval(() => {
+        if (lineIndex >= lines.length) {
+          clearInterval(timer);
+          timer = null;
+          return;
+        }
+        heartEl.textContent += (lineIndex === 0 ? "" : "\n") + lines[lineIndex];
+        lineIndex++;
+      }, 65);
+    }
+
+    replayBtn.addEventListener("click", animateHeart);
+    animateHeart();
+  </script>
+</body>
+</html>
