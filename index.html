@@ -26,10 +26,11 @@
 
     #heart {
       white-space: pre;
-      font-size: clamp(5px, 1.45vw, 13px);
-      line-height: 1.12;
-      letter-spacing: 0.3px;
+      font-size: clamp(6px, 2.05vw, 13px);
+      line-height: 1.05;
+      letter-spacing: 0;
       text-align: center;
+      max-width: 100vw;
       color: #ff1f4b;
       text-shadow: 0 0 8px rgba(255, 31, 75, 0.7), 0 0 18px rgba(255, 0, 55, 0.35);
       user-select: none;
@@ -97,41 +98,81 @@
     const replayBtn = document.getElementById("replay");
     let timer = null;
 
-    function buildHeartLines() {
-      const lines = [];
+    function buildHeartSteps() {
+      const grid = [];
+      const steps = [];
       let charIndex = 0;
 
       for (let y = 1.3; y >= -1.15; y -= 0.085) {
-        let row = "";
+        const row = [];
+        let xIndex = 0;
+
         for (let x = -1.35; x <= 1.35; x += 0.036) {
           const eq = Math.pow(x * x + y * y - 1, 3) - x * x * Math.pow(y, 3);
           if (eq <= 0) {
-            row += stream[charIndex % stream.length];
+            const ch = stream[charIndex % stream.length];
+            row.push(" ");
+            steps.push({ row: grid.length, col: xIndex, ch });
             charIndex++;
           } else {
-            row += " ";
+            row.push(" ");
           }
+          xIndex++;
         }
-        lines.push(row);
+        grid.push(row);
       }
-      return lines;
+
+      const wordGroups = [];
+      let current = [];
+
+      for (let i = 0; i < steps.length; i++) {
+        const item = steps[i];
+        if (item.ch === " " || item.ch === "•") {
+          if (current.length > 0) {
+            wordGroups.push(current);
+            current = [];
+          }
+          wordGroups.push([item]);
+        } else {
+          current.push(item);
+        }
+      }
+      if (current.length > 0) wordGroups.push(current);
+
+      return { grid, wordGroups };
     }
 
     function animateHeart() {
       if (timer) clearInterval(timer);
-      const lines = buildHeartLines();
-      heartEl.textContent = "";
-      let lineIndex = 0;
+      const { grid, wordGroups } = buildHeartSteps();
+      let groupIndex = 0;
+
+      heartEl.textContent = grid.map((r) => r.join("")).join("\n");
 
       timer = setInterval(() => {
-        if (lineIndex >= lines.length) {
+        if (groupIndex >= wordGroups.length) {
           clearInterval(timer);
           timer = null;
           return;
         }
-        heartEl.textContent += (lineIndex === 0 ? "" : "\n") + lines[lineIndex];
-        lineIndex++;
-      }, 65);
+
+        const group = wordGroups[groupIndex];
+        for (const cell of group) {
+          grid[cell.row][cell.col] = cell.ch;
+        }
+        heartEl.textContent = grid.map((r) => r.join("")).join("\n");
+        groupIndex++;
+
+        while (
+          groupIndex < wordGroups.length &&
+          wordGroups[groupIndex].length === 1 &&
+          (wordGroups[groupIndex][0].ch === " " || wordGroups[groupIndex][0].ch === "•")
+        ) {
+          const sep = wordGroups[groupIndex][0];
+          grid[sep.row][sep.col] = sep.ch;
+          groupIndex++;
+        }
+      }, 45);
     }
 
     replayBtn.addEventListener("click", animateHeart);
