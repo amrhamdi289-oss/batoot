@@ -27,7 +27,7 @@
     #heart {
       white-space: pre;
       font-size: clamp(6px, 2.05vw, 13px);
-      line-height: 1.05;
+      line-height: 1.08;
       letter-spacing: 0;
       text-align: center;
       max-width: 100vw;
@@ -93,8 +93,7 @@
       "Wo ai ni"
     ];
 
-    const stream = phrases.join("  •  ") + "  •  ";
-    const WORD_DELAY_MS = 140;
+    const PHRASE_DELAY_MS = 220;
     const heartEl = document.getElementById("heart");
     const replayBtn = document.getElementById("replay");
     let timer = null;
@@ -108,73 +107,89 @@
       return copy;
     }
 
-    function buildHeartSteps() {
+    function buildHeartPhrases() {
       const grid = [];
-      const steps = [];
-      let charIndex = 0;
+      const placements = [];
+      let phraseIndex = 0;
 
       for (let y = 1.3; y >= -1.15; y -= 0.085) {
+        const insideCols = [];
         const row = [];
-        let xIndex = 0;
+        let col = 0;
 
         for (let x = -1.35; x <= 1.35; x += 0.036) {
           const eq = Math.pow(x * x + y * y - 1, 3) - x * x * Math.pow(y, 3);
+          row.push(" ");
           if (eq <= 0) {
-            const ch = stream[charIndex % stream.length];
-            row.push(" ");
-            steps.push({ row: grid.length, col: xIndex, ch });
-            charIndex++;
-          } else {
-            row.push(" ");
+            insideCols.push(col);
           }
-          xIndex++;
+          col++;
         }
+
+        const rowIndex = grid.length;
         grid.push(row);
-      }
 
-      const wordGroups = [];
-      let current = [];
+        let i = 0;
+        while (i < insideCols.length) {
+          let runEnd = i;
+          while (
+            runEnd + 1 < insideCols.length &&
+            insideCols[runEnd + 1] === insideCols[runEnd] + 1
+          ) {
+            runEnd++;
+          }
 
-      for (let i = 0; i < steps.length; i++) {
-        const item = steps[i];
-        if (item.ch === " " || item.ch === "•") {
-          if (current.length > 0) {
-            wordGroups.push(current);
-            current = [];
+          let cursor = insideCols[i];
+          const limit = insideCols[runEnd] + 1;
+
+          while (cursor < limit) {
+            const phrase = phrases[phraseIndex % phrases.length];
+            const remaining = limit - cursor;
+
+            if (phrase.length <= remaining) {
+              placements.push({ row: rowIndex, col: cursor, text: phrase });
+              cursor += phrase.length + 2;
+              phraseIndex++;
+            } else {
+              const shorter = phrases.find((p) => p.length <= remaining);
+              if (shorter) {
+                placements.push({ row: rowIndex, col: cursor, text: shorter });
+                cursor += shorter.length + 2;
+                phraseIndex++;
+              } else {
+                break;
+              }
+            }
           }
-          if (item.ch === "•") {
-            wordGroups.push([item]);
-          }
-        } else {
-          current.push(item);
+
+          i = runEnd + 1;
         }
       }
-      if (current.length > 0) wordGroups.push(current);
 
-      return { grid, wordGroups: shuffle(wordGroups) };
+      return { grid, placements: shuffle(placements) };
     }
 
     function animateHeart() {
       if (timer) clearInterval(timer);
-      const { grid, wordGroups } = buildHeartSteps();
-      let groupIndex = 0;
+      const { grid, placements } = buildHeartPhrases();
+      let index = 0;
 
       heartEl.textContent = grid.map((r) => r.join("")).join("\n");
 
       timer = setInterval(() => {
-        if (groupIndex >= wordGroups.length) {
+        if (index >= placements.length) {
           clearInterval(timer);
           timer = null;
           return;
         }
 
-        const group = wordGroups[groupIndex];
-        for (const cell of group) {
-          grid[cell.row][cell.col] = cell.ch;
+        const item = placements[index];
+        for (let k = 0; k < item.text.length; k++) {
+          grid[item.row][item.col + k] = item.text[k];
         }
         heartEl.textContent = grid.map((r) => r.join("")).join("\n");
-        groupIndex++;
-      }, WORD_DELAY_MS);
+        index++;
+      }, PHRASE_DELAY_MS);
     }
 
     replayBtn.addEventListener("click", animateHeart);
